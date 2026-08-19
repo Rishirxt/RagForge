@@ -1,0 +1,19 @@
+services:
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ragforge-postgres
+
+    environment:
+      POSTGRES_DB: ragforge
+      POSTGRES_USER: ragforge
+      POSTGRES_PASSWORD: ragforge
+
+    ports:
+      - "5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
