@@ -1,0 +1,5 @@
+RAGForge is an AI engineering and RAG evaluation platform.
+
+Documents are ingested, normalized, chunked, embedded, retrieved, reranked, and evaluated.
+
+The system is designed to measure retrieval quality and answer grounding.
