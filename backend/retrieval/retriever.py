@@ -17,16 +17,16 @@ class SemanticRetriever:
         session: AsyncSession,
         query: str,
         top_k: int = 5,
-        document_id: UUID | None = None
+        document_id: UUID | None = None,
+        query_embedding: list[float] | None = None,
     ):
 
         if not query.strip():
             raise ValueError("Query cannot be empty")
 
-        # 1. Convert user query into a vector
-        query_embedding = self.embedder.embed_text(query)
+        if query_embedding is None:
+            query_embedding = self.embedder.embed_text(query)
 
-        # 2. Search PostgreSQL for similar vectors
         results = await RetrievalRepository.search(
             session=session,
             query_embedding=query_embedding,
@@ -34,7 +34,6 @@ class SemanticRetriever:
             document_id=document_id
         )
 
-        # 3. Format the results
         retrieved_chunks = []
 
         for chunk, distance in results:
