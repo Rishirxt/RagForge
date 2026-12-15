@@ -1,4 +1,6 @@
 
+from functools import lru_cache
+
 from sentence_transformers import SentenceTransformer
 
 
@@ -37,3 +39,10 @@ class EmbeddingGenerator:
         )
 
         return embeddings.tolist()
+
+
+@lru_cache(maxsize=None)
+def get_shared_embedding_generator(
+    model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+) -> EmbeddingGenerator:
+    return EmbeddingGenerator(model_name)

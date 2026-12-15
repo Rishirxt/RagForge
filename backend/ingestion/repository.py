@@ -44,8 +44,6 @@ class DocumentRepository:
         )
 
         session.add(db_document)
-
-        await session.commit()
-        await session.refresh(db_document)
+        await session.flush()
 
         return db_document

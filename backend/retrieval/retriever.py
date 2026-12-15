@@ -3,14 +3,21 @@ from uuid import UUID
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.embeddings.embedder import EmbeddingGenerator
+from backend.embeddings.embedder import (
+    EmbeddingGenerator,
+    get_shared_embedding_generator,
+)
 from backend.retrieval.repository import RetrievalRepository
 
 
 class SemanticRetriever:
 
-    def __init__(self):
-        self.embedder = EmbeddingGenerator()
+    def __init__(self, embedder: EmbeddingGenerator | None = None):
+        self.embedder = (
+            embedder
+            if embedder is not None
+            else get_shared_embedding_generator()
+        )
 
     async def retrieve(
         self,

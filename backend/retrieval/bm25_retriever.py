@@ -10,13 +10,10 @@ from backend.core.models import Chunk
 
 
 class BM25Retriever:
-
-    def __init__(self):
-        # Cache: document_id -> (chunk metadata, BM25 index)
-        self._index_cache: dict[
-            UUID | None,
-            tuple[list[dict], BM25Okapi | None]
-        ] = {}
+    _index_cache: dict[
+        UUID | None,
+        tuple[list[dict], BM25Okapi | None]
+    ] = {}
 
     @staticmethod
     def tokenize(text: str) -> list[str]:
@@ -132,10 +129,12 @@ class BM25Retriever:
 
         return retrieved_chunks
 
-    def invalidate(self, document_id: UUID | None = None):
+    @classmethod
+    def invalidate(cls, document_id: UUID | None = None):
         """Clear cached indexes after documents or chunks change."""
 
         if document_id is None:
-            self._index_cache.clear()
+            cls._index_cache.clear()
         else:
-            self._index_cache.pop(document_id, None)
+            cls._index_cache.pop(document_id, None)
+            cls._index_cache.pop(None, None)

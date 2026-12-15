@@ -1,5 +1,7 @@
 
 import asyncio
+import argparse
+from statistics import mean, stdev
 import time
 
 from backend.core.database import AsyncSessionLocal
@@ -13,7 +15,11 @@ from backend.retrieval.bm25_retriever import BM25Retriever
 from backend.retrieval.hybrid_retriever import HybridRetriever
 
 
-async def main():
+async def main(warmups: int = 1, repetitions: int = 5):
+    if warmups < 0:
+        raise ValueError("warmups cannot be negative")
+    if repetitions <= 0:
+        raise ValueError("repetitions must be greater than zero")
 
     retrievers = {
         "SEMANTIC": SemanticRetriever(),
@@ -32,37 +38,59 @@ async def main():
             f"{'Recall@3':<12}"
             f"{'MRR':<10}"
             f"{'Hit Rate@3':<14}"
-            f"{'Time (s)':<14}"
+            f"{'Mean (s)':<12}"
+            f"{'Std (ms)':<12}"
             f"{'Avg (ms)':<12}"
         )
 
         for name, retriever in retrievers.items():
+            for _ in range(warmups):
+                await evaluate_retriever_detailed(
+                    session=session,
+                    retriever=retriever,
+                    test_queries=EVALUATION_DATASET,
+                    top_k=3,
+                )
 
-            # Start timer
-            start_time = time.perf_counter()
+            durations = []
+            measurements = []
+            for _ in range(repetitions):
+                start_time = time.perf_counter()
+                results = await evaluate_retriever_detailed(
+                    session=session,
+                    retriever=retriever,
+                    test_queries=EVALUATION_DATASET,
+                    top_k=3,
+                )
+                durations.append(time.perf_counter() - start_time)
+                measurements.append(results)
 
-            results = await evaluate_retriever_detailed(
-                session=session,
-                retriever=retriever,
-                test_queries=EVALUATION_DATASET,
-                top_k=3,
-            )
-
-            # Stop timer
-            elapsed_time = time.perf_counter() - start_time
-
+            results = measurements[-1]
             count = len(results)
 
             if count == 0:
                 print(f"{name:<12} No evaluation results")
                 continue
 
-            precision = sum(r["precision"] for r in results) / count
-            recall = sum(r["recall"] for r in results) / count
-            mrr = sum(r["rr"] for r in results) / count
-            hit_rate = sum(r["hit_rate"] for r in results) / count
-
-            avg_time_ms = (elapsed_time / count) * 1000
+            precision = mean(
+                mean(item["precision"] for item in run)
+                for run in measurements
+            )
+            recall = mean(
+                mean(item["recall"] for item in run)
+                for run in measurements
+            )
+            mrr = mean(
+                mean(item["rr"] for item in run)
+                for run in measurements
+            )
+            hit_rate = mean(
+                mean(item["hit_rate"] for item in run)
+                for run in measurements
+            )
+            mean_duration = mean(durations)
+            duration_std_ms = stdev(durations) * 1000 if len(durations) > 1 else 0.0
+            avg_time_ms = (mean_duration / count) * 1000
 
             print(
                 f"{name:<12}"
@@ -70,7 +98,8 @@ async def main():
                 f"{recall:<12.4f}"
                 f"{mrr:<10.4f}"
                 f"{hit_rate:<14.4f}"
-                f"{elapsed_time:<14.4f}"
+                f"{mean_duration:<12.4f}"
+                f"{duration_std_ms:<12.2f}"
                 f"{avg_time_ms:<12.2f}"
             )
 
@@ -89,4 +118,8 @@ async def main():
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--warmups", type=int, default=1)
+    parser.add_argument("--repetitions", type=int, default=5)
+    arguments = parser.parse_args()
+    asyncio.run(main(arguments.warmups, arguments.repetitions))

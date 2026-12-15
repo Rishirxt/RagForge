@@ -37,7 +37,7 @@ async def evaluate_retriever_detailed(
     for index, test_case in enumerate(test_queries):
 
         query = test_case["query"]
-        relevant_ids = test_case["relevant_chunk_indices"]
+        relevant_ids = test_case["relevant_chunk_ids"]
 
         retrieve_args = {
             "session": session,
@@ -51,7 +51,7 @@ async def evaluate_retriever_detailed(
         results = await retriever.retrieve(**retrieve_args)
 
         ranked_ids = [
-            str(result["chunk_index"])
+            str(result["chunk_id"])
             for result in results
         ]
 

@@ -43,7 +43,7 @@ async def main():
                     item["results"], start=1
                 ):
 
-                    chunk_id = str(result["chunk_index"])
+                    chunk_id = str(result["chunk_id"])
 
                     status = (
                         "RELEVANT"

@@ -1,10 +1,11 @@
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.core.models import Chunk
 from backend.chunking.chunker import TextChunk
+from backend.retrieval.bm25_retriever import BM25Retriever
 
 
 class ChunkRepository:
@@ -33,10 +34,17 @@ class ChunkRepository:
 
         await session.flush()
 
+        ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
+
         new_chunks = []
 
         for chunk in chunks:
+            chunk_id = ChunkRepository._take_matching_id(
+                chunk.text,
+                ids_by_text,
+            )
             db_chunk = Chunk(
+                id=chunk_id,
                 document_id=document_id,
                 chunk_index=chunk.index,
                 text=chunk.text,
@@ -47,8 +55,26 @@ class ChunkRepository:
             new_chunks.append(db_chunk)
 
         await session.flush()
+        BM25Retriever.invalidate(document_id)
 
         return new_chunks
+
+    @staticmethod
+    def _existing_ids_by_text(existing_chunks: list[Chunk]) -> dict[str, list[UUID]]:
+        ids_by_text: dict[str, list[UUID]] = {}
+        for existing_chunk in existing_chunks:
+            ids_by_text.setdefault(existing_chunk.text, []).append(
+                existing_chunk.id
+            )
+        return ids_by_text
+
+    @staticmethod
+    def _take_matching_id(
+        text: str,
+        ids_by_text: dict[str, list[UUID]],
+    ) -> UUID:
+        matching_ids = ids_by_text.get(text)
+        return matching_ids.pop(0) if matching_ids else uuid4()
 
     @staticmethod
     async def save_chunks(
@@ -78,11 +104,17 @@ class ChunkRepository:
 
         await session.flush()
 
+        ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
+
         db_chunks = []
 
         for chunk in chunks:
-
+            chunk_id = ChunkRepository._take_matching_id(
+                chunk.text,
+                ids_by_text,
+            )
             db_chunk = Chunk(
+                id=chunk_id,
                 document_id=document_id,
                 chunk_index=chunk.index,
                 text=chunk.text,
@@ -94,6 +126,7 @@ class ChunkRepository:
             db_chunks.append(db_chunk)
 
         await session.commit()
+        BM25Retriever.invalidate(document_id)
 
         return db_chunks
     @staticmethod

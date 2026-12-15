@@ -26,4 +26,4 @@ class EmbeddingRepository:
 
             chunk.embedding = embedding
 
-        await session.commit()
+        await session.flush()

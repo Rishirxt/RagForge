@@ -2,6 +2,15 @@ from pathlib import Path
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.chunking.boundary_chunker import BoundaryAwareChunker
+from backend.chunking.repository import ChunkRepository
+from backend.chunking.tokenizer import TokenCounter
+from backend.embeddings.embedder import (
+    EmbeddingGenerator,
+    get_shared_embedding_generator,
+)
+from backend.embeddings.repository import EmbeddingRepository
+from backend.retrieval.bm25_retriever import BM25Retriever
 from backend.ingestion.pdf_loader import PDFLoader
 from backend.ingestion.txt_loader import TXTLoader
 from backend.ingestion.markdown_loader import MarkdownLoader
@@ -10,10 +19,22 @@ from backend.ingestion.repository import DocumentRepository
 
 class IngestionService:
 
-    def __init__(self):
+    def __init__(
+        self,
+        chunker: BoundaryAwareChunker | None = None,
+        token_counter: TokenCounter | None = None,
+        embedder: EmbeddingGenerator | None = None,
+    ):
         self.pdf_loader = PDFLoader()
         self.txt_loader = TXTLoader()
         self.markdown_loader = MarkdownLoader()
+        self.chunker = chunker or BoundaryAwareChunker()
+        self.token_counter = token_counter or TokenCounter()
+        self.embedder = (
+            embedder
+            if embedder is not None
+            else get_shared_embedding_generator()
+        )
 
     async def ingest(
         self,
@@ -36,9 +57,39 @@ class IngestionService:
                 f"Unsupported file type: {extension}"
             )
 
-        saved_document = await DocumentRepository.save(
-            session,
-            document
+        chunks = self.chunker.chunk(document.text)
+        for chunk in chunks:
+            chunk.token_count = self.token_counter.count(chunk.text)
+
+        embeddings = self.embedder.embed_batch(
+            [chunk.text for chunk in chunks]
         )
 
+        if len(embeddings) != len(chunks):
+            raise ValueError("Every chunk must have one embedding")
+
+        async with session.begin():
+            existing_document = await DocumentRepository.get_by_checksum(
+                session,
+                document.checksum,
+            )
+            if existing_document is not None:
+                return existing_document
+
+            saved_document = await DocumentRepository.save(
+                session,
+                document,
+            )
+            database_chunks = await ChunkRepository.replace_chunks(
+                session,
+                saved_document.id,
+                chunks,
+            )
+            await EmbeddingRepository.save_embeddings(
+                session,
+                database_chunks,
+                embeddings,
+            )
+
+        BM25Retriever.invalidate(saved_document.id)
         return saved_document
