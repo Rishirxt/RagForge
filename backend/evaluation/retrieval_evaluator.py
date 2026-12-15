@@ -1,10 +1,14 @@
 
+from uuid import UUID
+
 from backend.evaluation.metrics import (
     precision_at_k,
     recall_at_k,
     reciprocal_rank,
     hit_rate_at_k,
 )
+from sqlalchemy import select
+from backend.core.models import Chunk
 
 
 async def evaluate_retriever_detailed(
@@ -13,6 +17,23 @@ async def evaluate_retriever_detailed(
     test_queries: list[dict],
     top_k: int = 3,
 ) -> list[dict]:
+
+    expected_ids = {
+        UUID(str(chunk_id))
+        for test_case in test_queries
+        for chunk_id in test_case["relevant_chunk_ids"]
+    }
+    if expected_ids:
+        result = await session.execute(
+            select(Chunk.id).where(Chunk.id.in_(expected_ids))
+        )
+        existing_ids = {str(chunk_id) for chunk_id in result.scalars().all()}
+        missing_ids = sorted(expected_ids - existing_ids)
+        if missing_ids:
+            raise ValueError(
+                "Evaluation dataset references chunk IDs missing from the "
+                f"database: {', '.join(missing_ids)}"
+            )
 
     detailed_results = []
 

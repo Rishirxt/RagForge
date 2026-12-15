@@ -1,5 +1,6 @@
 
 import re
+import time
 from uuid import UUID
 
 from rank_bm25 import BM25Okapi
@@ -10,10 +11,14 @@ from backend.core.models import Chunk
 
 
 class BM25Retriever:
+    """Process-local cache; production deployments need shared invalidation."""
+
+    CACHE_TTL_SECONDS = 300
     _index_cache: dict[
         UUID | None,
         tuple[list[dict], BM25Okapi | None]
     ] = {}
+    _index_cache_time: dict[UUID | None, float] = {}
 
     @staticmethod
     def tokenize(text: str) -> list[str]:
@@ -29,7 +34,13 @@ class BM25Retriever:
         """Load chunks and build the BM25 index once."""
 
         # Reuse existing index if available
-        if not force_refresh and document_id in self._index_cache:
+        cached_at = self._index_cache_time.get(document_id)
+        if (
+            not force_refresh
+            and document_id in self._index_cache
+            and cached_at is not None
+            and time.monotonic() - cached_at < self.CACHE_TTL_SECONDS
+        ):
             return len(self._index_cache[document_id][0])
 
         # 1. Fetch chunks from PostgreSQL
@@ -60,6 +71,7 @@ class BM25Retriever:
                 "document_id": str(chunk.document_id),
                 "chunk_index": chunk.chunk_index,
                 "text": chunk.text,
+                "metadata": chunk.metadata_ or {},
             })
 
         # 3. Build the BM25 index
@@ -71,6 +83,7 @@ class BM25Retriever:
 
         # 4. Save everything in memory
         self._index_cache[document_id] = (valid_chunks, bm25)
+        self._index_cache_time[document_id] = time.monotonic()
 
         return len(valid_chunks)
 
@@ -135,6 +148,9 @@ class BM25Retriever:
 
         if document_id is None:
             cls._index_cache.clear()
+            cls._index_cache_time.clear()
         else:
             cls._index_cache.pop(document_id, None)
+            cls._index_cache_time.pop(document_id, None)
             cls._index_cache.pop(None, None)
+            cls._index_cache_time.pop(None, None)

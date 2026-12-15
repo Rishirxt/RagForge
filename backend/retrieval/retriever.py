@@ -49,6 +49,7 @@ class SemanticRetriever:
                 "document_id": str(chunk.document_id),
                 "chunk_index": chunk.chunk_index,
                 "text": chunk.text,
+                "metadata": chunk.metadata_ or {},
                 "distance": float(distance)
             })
 

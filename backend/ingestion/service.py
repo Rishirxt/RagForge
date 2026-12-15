@@ -57,7 +57,25 @@ class IngestionService:
                 f"Unsupported file type: {extension}"
             )
 
-        chunks = self.chunker.chunk(document.text)
+        if not document.text.strip():
+            raise ValueError("Document contains no extractable text")
+
+        if document.pages:
+            chunks = []
+            for page in document.pages:
+                for page_chunk in self.chunker.chunk(page["text"]):
+                    page_chunk.index = len(chunks)
+                    page_chunk.metadata = {
+                        **page_chunk.metadata,
+                        "page_number": page["page_number"],
+                    }
+                    chunks.append(page_chunk)
+        else:
+            chunks = self.chunker.chunk(document.text)
+
+        if not chunks:
+            raise ValueError("Document contains no extractable text")
+
         for chunk in chunks:
             chunk.token_count = self.token_counter.count(chunk.text)
 

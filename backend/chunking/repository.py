@@ -35,6 +35,10 @@ class ChunkRepository:
         await session.flush()
 
         ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
+        embeddings_by_id = {
+            existing_chunk.id: existing_chunk.embedding
+            for existing_chunk in existing_chunks
+        }
 
         new_chunks = []
 
@@ -51,6 +55,9 @@ class ChunkRepository:
                 token_count=chunk.token_count,
                 metadata_=chunk.metadata
             )
+            # An identical text chunk retains a valid embedding when its ID is
+            # preserved. Changed text receives a new ID and no stale vector.
+            db_chunk.embedding = embeddings_by_id.get(chunk_id)
             session.add(db_chunk)
             new_chunks.append(db_chunk)
 
@@ -105,6 +112,10 @@ class ChunkRepository:
         await session.flush()
 
         ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
+        embeddings_by_id = {
+            existing_chunk.id: existing_chunk.embedding
+            for existing_chunk in existing_chunks
+        }
 
         db_chunks = []
 
@@ -121,6 +132,7 @@ class ChunkRepository:
                 token_count=chunk.token_count,
                 metadata_=chunk.metadata
             )
+            db_chunk.embedding = embeddings_by_id.get(chunk_id)
 
             session.add(db_chunk)
             db_chunks.append(db_chunk)

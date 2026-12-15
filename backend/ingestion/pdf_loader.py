@@ -25,12 +25,16 @@ class PDFLoader:
         reader = PdfReader(str(path))
 
         pages = []
+        page_records = []
 
-        for page in reader.pages:
+        for page_number, page in enumerate(reader.pages, start=1):
             text = page.extract_text()
 
             if text:
-                pages.append(text)
+                text = text.strip()
+                if text:
+                    pages.append(text)
+                    page_records.append({"page_number": page_number, "text": text})
 
         full_text = "\n\n".join(pages)
 
@@ -44,7 +48,8 @@ class PDFLoader:
             checksum=checksum,
             metadata={
                 "page_count": len(reader.pages)
-            }
+            },
+            pages=page_records,
         )
 
     @staticmethod
