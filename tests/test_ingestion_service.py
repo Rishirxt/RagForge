@@ -66,6 +66,73 @@ class IngestionServiceTests(unittest.TestCase):
             embedder=FakeEmbedder(),
         )
 
+    def test_existing_document_chunks_are_replaced_with_page_metadata(self):
+        source = self.make_source()
+        session = FakeSession()
+        saved_document = SimpleNamespace(id=uuid4())
+
+        async def get_document(session, checksum):
+            return saved_document
+
+        async def save_document(session, document):
+            self.fail("Existing document should not be recreated")
+
+        async def save_chunks(session, document_id, chunks):
+            self.assertEqual(document_id, saved_document.id)
+            self.assertTrue(all(
+                "page_number" not in chunk.metadata
+                for chunk in chunks
+            ))
+            return [SimpleNamespace()]
+
+        async def save_embeddings(session, chunks, embeddings):
+            return None
+
+        service = self.make_service()
+        service.pdf_loader = SimpleNamespace(
+            load=lambda file_path: SimpleNamespace(
+                title="sample",
+                source=file_path,
+                file_type="pdf",
+                checksum="fixture-checksum",
+                text="Page text",
+                metadata={},
+                pages=[{"page_number": 3, "text": "Page text"}],
+            )
+        )
+
+        async def capture_chunks(session, document_id, chunks):
+            self.assertEqual(chunks[0].metadata["page_number"], 3)
+            return [SimpleNamespace()]
+
+        with (
+            patch.object(
+                DocumentRepository,
+                "get_by_checksum",
+                new=staticmethod(get_document),
+            ),
+            patch.object(
+                DocumentRepository,
+                "save",
+                new=staticmethod(save_document),
+            ),
+            patch.object(
+                ChunkRepository,
+                "replace_chunks",
+                new=staticmethod(capture_chunks),
+            ),
+            patch.object(
+                EmbeddingRepository,
+                "save_embeddings",
+                new=staticmethod(save_embeddings),
+            ),
+        ):
+            source = source.with_suffix(".pdf")
+            source.write_text("ignored", encoding="utf-8")
+            result = asyncio.run(service.ingest(str(source), session))
+
+        self.assertIs(result, saved_document)
+
     def test_persists_document_chunks_and_embeddings_in_one_transaction(self):
         source = self.make_source()
         session = FakeSession()

@@ -91,13 +91,13 @@ class IngestionService:
                 session,
                 document.checksum,
             )
-            if existing_document is not None:
-                return existing_document
 
-            saved_document = await DocumentRepository.save(
-                session,
-                document,
-            )
+            saved_document = existing_document
+            if saved_document is None:
+                saved_document = await DocumentRepository.save(
+                    session,
+                    document,
+                )
             database_chunks = await ChunkRepository.replace_chunks(
                 session,
                 saved_document.id,

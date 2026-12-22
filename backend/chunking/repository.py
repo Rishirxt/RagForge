@@ -36,7 +36,7 @@ class ChunkRepository:
 
         ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
         embeddings_by_id = {
-            existing_chunk.id: existing_chunk.embedding
+            existing_chunk.id: getattr(existing_chunk, "embedding", None)
             for existing_chunk in existing_chunks
         }
 
@@ -113,7 +113,7 @@ class ChunkRepository:
 
         ids_by_text = ChunkRepository._existing_ids_by_text(existing_chunks)
         embeddings_by_id = {
-            existing_chunk.id: existing_chunk.embedding
+            existing_chunk.id: getattr(existing_chunk, "embedding", None)
             for existing_chunk in existing_chunks
         }
 

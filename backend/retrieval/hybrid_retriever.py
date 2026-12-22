@@ -65,6 +65,7 @@ class HybridRetriever:
                     "bm25_rank": None,
                     "vector_distance": None,
                     "bm25_score": None,
+                    "metadata": result.get("metadata") or {},
                 }
 
             entry = fused_results[chunk_id]
