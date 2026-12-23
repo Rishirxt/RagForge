@@ -1,4 +1,11 @@
-# backend/evaluation/metrics.py
+"""IR metric conventions used by the benchmark.
+
+Precision@K divides relevant retrieved items by requested K, including when
+fewer than K results are returned. Recall@K divides by all reviewed relevant
+chunks. RR uses the first relevant rank in the returned ranking; evaluation
+requests K results, so it is RR@K there. MRR and Hit Rate@K are macro averages
+over queries; Hit Rate@K is binary per query. These conventions are stable.
+"""
 
 def precision_at_k(
     ranked_ids: list[str],

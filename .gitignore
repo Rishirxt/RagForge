@@ -3,8 +3,22 @@
 .venv/
 venv/
 backend/.venv/
+.venv-*/
 __pycache__/
 *.py[cod]
 *.pyo
 *.pyd
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Next.js and frontend tooling
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/coverage/
+frontend/.turbo/
+frontend/*.tsbuildinfo

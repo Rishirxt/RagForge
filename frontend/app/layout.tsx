@@ -42,7 +42,7 @@ export default function RootLayout({
         <div className="flex min-h-screen">
           <AppSidebar />
 
-          <main className="min-w-0 flex-1">
+          <main className="min-w-0 flex-1 max-md:pb-16">
             <AppHeader />
             <div className="mx-auto max-w-[1600px] p-4 sm:p-6 lg:p-8">
               {children}

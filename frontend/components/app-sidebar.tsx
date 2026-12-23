@@ -23,6 +23,7 @@ const navigation = [
         href: "/evaluation",
         icon: ChartNoAxesCombined,
       },
+      { name: "Settings", href: "/settings", icon: Settings },
     ],
   },
 ];
@@ -30,9 +31,9 @@ const navigation = [
 export function AppSidebar() {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-0 flex h-screen w-[250px] shrink-0 flex-col border-r border-white/[0.07] bg-[#101116] max-md:w-[68px]">
+    <aside className="sticky top-0 flex h-screen w-[250px] shrink-0 flex-col border-r border-white/[0.07] bg-[#101116] max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:top-auto max-md:z-50 max-md:h-16 max-md:w-full max-md:flex-row max-md:border-r-0 max-md:border-t">
       {/* Brand */}
-      <div className="flex h-[76px] items-center gap-3 border-b border-white/[0.07] px-6 max-md:justify-center max-md:px-0">
+      <div className="flex h-[76px] items-center gap-3 border-b border-white/[0.07] px-6 max-md:hidden">
         <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-500">
           <BrainCircuit size={21} className="text-white" />
         </div>
@@ -48,14 +49,14 @@ export function AppSidebar() {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 space-y-8 overflow-y-auto px-4 py-8 max-md:px-2">
+      <nav aria-label="Main navigation" className="flex-1 space-y-8 overflow-y-auto px-4 py-8 max-md:flex max-md:items-center max-md:justify-around max-md:space-y-0 max-md:overflow-visible max-md:px-1 max-md:py-0">
         {navigation.map((section) => (
-          <div key={section.label}>
+          <div key={section.label} className="max-md:flex-1">
             <p className="mb-3 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500 max-md:hidden">
               {section.label}
             </p>
 
-            <div className="space-y-1">
+            <div className="space-y-1 max-md:flex max-md:justify-around max-md:space-y-0">
               {section.items.map((item) => {
                 const Icon = item.icon;
                 const active = pathname === item.href;
@@ -65,16 +66,17 @@ export function AppSidebar() {
                     key={item.name}
                     href={item.href}
                     title={item.name}
-                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors max-md:justify-center max-md:px-0 ${
+                    aria-current={active ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors max-md:flex-col max-md:gap-1 max-md:px-2 max-md:py-1.5 max-md:text-[10px] ${
                       active
                         ? "bg-indigo-500/10 text-indigo-400"
                         : "text-zinc-400 hover:bg-white/[0.04] hover:text-white"
                     }`}
                   >
                     <Icon size={18} />
-                    <span className="max-md:hidden">{item.name}</span>
+                    <span>{item.name}</span>
                     {active && (
-                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-400" />
+                      <span className="ml-auto h-1.5 w-1.5 rounded-full bg-indigo-400 max-md:hidden" />
                     )}
                   </Link>
                 );
@@ -84,27 +86,6 @@ export function AppSidebar() {
         ))}
       </nav>
 
-      {/* Bottom section */}
-      <div className="border-t border-white/[0.07] p-4 max-md:px-2">
-        <Link
-          href="/settings"
-          title="Settings"
-          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-zinc-400 transition-colors hover:bg-white/[0.04] hover:text-white max-md:justify-center max-md:px-0"
-        >
-          <Settings size={18} />
-          <span className="max-md:hidden">Settings</span>
-        </Link>
-
-        <div className="mt-4 flex items-center gap-3 rounded-lg bg-white/[0.03] p-3 max-md:hidden">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-500/15 text-sm font-semibold text-indigo-300">
-            RF
-          </div>
-          <div>
-            <p className="text-sm font-medium text-white">RAGForge</p>
-            <p className="text-xs text-zinc-500">Developer workspace</p>
-          </div>
-        </div>
-      </div>
     </aside>
   );
 }

@@ -26,16 +26,40 @@ export interface EvaluationData {
   top_k: number;
   repetitions: number;
   dataset_size: number;
+  dataset_version: string;
+  judgment_count: number;
   duration_seconds: number;
   results: Record<string, {
     precision_at_k: number;
     recall_at_k: number;
     mrr: number;
     hit_rate_at_k: number;
+    precision_at_k_std: number;
+    recall_at_k_std: number;
+    mrr_std: number;
+    hit_rate_at_k_std: number;
     duration_seconds: number;
     duration_std_seconds: number;
+    latency_mean_seconds: number;
+    latency_std_seconds: number;
     queries_evaluated: number;
+    per_query: EvaluationQueryResult[];
+    failed_queries: EvaluationQueryResult[];
   }>;
+}
+
+export interface EvaluationQueryResult {
+  query: string;
+  expected: string[];
+  retrieved: string[];
+  precision: number;
+  recall: number;
+  rr: number;
+  hit_rate: number;
+  latency_seconds: number;
+  failed: boolean;
+  error: string | null;
+  results: Array<{ chunk_id: string; text: string }>;
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
